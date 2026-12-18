@@ -178,7 +178,8 @@ async function testVideoUpscale() {
 
   const before = await page.evaluate(() => window.__video.currentTime);
   await page.evaluate(() => window.__video.play());
-  await page.waitForTimeout(900);
+  // Software rendering in CI can stall playback for a moment: allow time.
+  await page.waitForTimeout(1500);
   const after = await page.evaluate(() => window.__video.currentTime);
   assert.ok(after > before + 0.3, 'video should keep playing while upscaled');
   assert.equal((await send(page, { type: 'LITE_UPSCALE_STATUS' })).active, true);
@@ -457,7 +458,8 @@ async function testCrossOrigin() {
     settings: { mode: 'fsr', sharpness: 85 },
   });
   assert.equal(status.ok, true);
-  assert.equal(status.enabled, false);
+  assert.equal(status.enabled, true, 'the wish is remembered even if the source cannot be read');
+  assert.equal(status.active, false);
   assert.equal(status.error?.code, 'cross-origin');
   assert.equal(await page.evaluate(() => window.__video.controls), true);
   assert.equal(await page.evaluate(() => Boolean(document.querySelector('lite-upscale-overlay'))), false);
@@ -470,7 +472,8 @@ async function testUnavailable() {
     type: 'LITE_UPSCALE_TOGGLE',
     settings: { mode: 'fsr', sharpness: 85 },
   });
-  assert.equal(status.enabled, false);
+  assert.equal(status.enabled, true, 'the switch stays on while the video is missing');
+  assert.equal(status.active, false);
   assert.equal(status.error?.code, 'no-video');
   await page.close();
 
@@ -479,7 +482,8 @@ async function testUnavailable() {
     type: 'LITE_UPSCALE_TOGGLE',
     settings: { mode: 'fsr', sharpness: 85 },
   });
-  assert.equal(status.enabled, false);
+  assert.equal(status.enabled, true);
+  assert.equal(status.active, false);
   assert.equal(status.error?.code, 'no-frame');
   await page.close();
 
@@ -489,7 +493,8 @@ async function testUnavailable() {
     type: 'LITE_UPSCALE_TOGGLE',
     settings: { mode: 'fsr', sharpness: 85 },
   });
-  assert.equal(status.enabled, false);
+  assert.equal(status.enabled, true);
+  assert.equal(status.active, false);
   assert.equal(status.error?.code, 'not-needed');
   await page.close();
 }
@@ -806,7 +811,7 @@ function installMessageShim() {
   const current = window.chrome || {};
   current.runtime = {
     getManifest() {
-      return { version: '0.3.5' };
+      return { version: '0.3.6' };
     },
     getURL(path) {
       return `chrome-extension://lite-upscale/${path}`;

@@ -1,6 +1,6 @@
 {
   "name": "lite-upscale",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "private": true,
   "type": "module",
   "description": "Browser extension that upscales HTML5 video locally with FSR 1.0 and micro-CNNs, saving 3-5x traffic.",
@@ -14,10 +14,11 @@
     "test:unit": "node --test test/unit/*.test.mjs",
     "test:e2e": "node scripts/build.mjs && node test/e2e.mjs",
     "test:extension": "node scripts/build.mjs && node test/extension-e2e.mjs",
-    "test": "npm run test:unit && npm run test:e2e && npm run test:extension && npm run test:auto",
+    "test": "npm run test:unit && npm run test:e2e && npm run test:extension && npm run test:auto && npm run test:sites",
     "package": "node scripts/build.mjs && node scripts/package.mjs",
     "bench:quality": "node scripts/bench-quality.mjs",
-    "test:auto": "node scripts/build.mjs && node test/auto-e2e.mjs"
+    "test:auto": "node scripts/build.mjs && node test/auto-e2e.mjs",
+    "test:sites": "node scripts/build.mjs && node test/site-memory-e2e.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

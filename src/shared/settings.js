@@ -31,7 +31,17 @@ export function normalizeSettings(value) {
 /**
  * @param {chrome.storage.StorageArea} [storage]
  */
-export async function loadSettings(storage = chrome.storage.local) {
+/** chrome.storage.local, or null where it is not available (tests, pages). */
+function defaultStorage() {
+  try {
+    return globalThis.chrome?.storage?.local ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadSettings(storage = defaultStorage()) {
+  if (!storage) return { ...DEFAULT_SETTINGS };
   try {
     const stored = await storage.get(SETTINGS_KEY);
     return normalizeSettings(stored?.[SETTINGS_KEY]);
@@ -44,8 +54,9 @@ export async function loadSettings(storage = chrome.storage.local) {
  * @param {{mode?:string, sharpness?:number}} value
  * @param {chrome.storage.StorageArea} [storage]
  */
-export async function saveSettings(value, storage = chrome.storage.local) {
+export async function saveSettings(value, storage = defaultStorage()) {
   const settings = normalizeSettings(value);
+  if (!storage) return settings;
   await storage.set({ [SETTINGS_KEY]: settings, [AUTO_KEY]: settings.auto });
   return settings;
 }
@@ -55,7 +66,8 @@ export async function saveSettings(value, storage = chrome.storage.local) {
  *
  * @param {chrome.storage.StorageArea} [storage]
  */
-export async function loadAutoEnabled(storage = chrome.storage.local) {
+export async function loadAutoEnabled(storage = defaultStorage()) {
+  if (!storage) return false;
   try {
     const stored = await storage.get(AUTO_KEY);
     if (stored && AUTO_KEY in stored) return stored[AUTO_KEY] === true;

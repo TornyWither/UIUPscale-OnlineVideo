@@ -32,6 +32,17 @@ if (boot && typeof boot.tabId === 'number' && chrome.runtime.id) {
 }
 if (boot?.settings) host.controller.setSettings?.(boot.settings);
 
+// The popup is not required for a remembered site: use the saved quality.
+const settingsArea = globalThis.chrome?.storage?.local;
+if (settingsArea) {
+  settingsArea
+    .get('settings')
+    .then((stored) => {
+      if (stored?.settings) host.controller.setSettings?.(stored.settings);
+    })
+    .catch(() => {});
+}
+
 // Every injection installs a listener bound to a fresh token. Old listeners
 // (from an earlier injection or an extension reload in the same world) become
 // inert, while the controller is kept so an active session is not lost.
@@ -136,6 +147,11 @@ function teardownAuto() {
     host.auto.armed = false;
   }
 }
+
+// Coming back to a tab whose player had to rebuild its video: retry at once.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') host.controller?.onVisible?.();
+});
 
 /**
  * The page learns the switch state by itself: on load, and whenever it changes

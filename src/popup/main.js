@@ -5,6 +5,19 @@ const $ = (id) => document.getElementById(id);
 /** Test hook only: ?auto=0 disables the automatic iframe hand-off. */
 const qs = new URLSearchParams(location.search);
 
+/** Reasons that mean "the video is not available right now", not "failed". */
+const WAITING = new Set([
+  'no-video',
+  'no-frame',
+  'removed',
+  'detached',
+  'reconnecting',
+  'hidden',
+  'fullscreen-video',
+  'native-controls',
+  'not-needed',
+]);
+
 const toggleButton = $('toggle');
 const toggleLabel = $('toggle-label');
 const statusBox = $('status');
@@ -220,7 +233,7 @@ function paintSettings() {
   modeSelect.value = settings.mode;
   sharpnessInput.value = String(settings.sharpness);
   autoCheckbox.checked = settings.auto === true;
-  disableSiteButton.hidden = settings.auto !== true;
+  disableSiteButton.hidden = !(settings.auto === true || status?.enabled === true);
   paintSharpness();
   paintNote();
 }
@@ -372,7 +385,9 @@ function ensurePolling() {
 function render() {
   const enabled = Boolean(status?.enabled);
   autoCheckbox.disabled = busy || restricted;
-  disableSiteButton.hidden = !settings?.auto || restricted;
+  // "Forget this site" is useful whenever the extension is on here, whether by
+  // a click, the automatic mode or the remembered site.
+  disableSiteButton.hidden = restricted || !(settings?.auto || status?.enabled);
   toggleButton.setAttribute('aria-pressed', enabled ? 'true' : 'false');
   toggleLabel.textContent = enabled ? 'Выключить апскейл' : 'Включить апскейл';
   toggleButton.disabled = busy || restricted;
@@ -424,10 +439,17 @@ function describe() {
     };
   }
   if (status.enabled && !status.active) {
+    const reason = status.error?.code ?? status.reason ?? 'error';
+    // The video may be gone for a moment (background tab, ad, player rebuild):
+    // say that it will come back instead of looking like a failure.
+    const waiting = WAITING.has(reason);
     return {
-      tone: 'warn',
-      title: 'Апскейл на паузе',
-      detail: reasonText(status.reason ?? 'error', status.detail, true),
+      tone: waiting ? 'warn' : 'error',
+      title: waiting ? 'Ждём видео' : 'Апскейл на паузе',
+      detail: reasonText(reason, status.error?.detail ?? status.detail, true),
+      hint: waiting
+        ? 'Включится само, как только на странице появится видео с кадром — ничего нажимать не нужно.'
+        : '',
     };
   }
   if (status.error) {

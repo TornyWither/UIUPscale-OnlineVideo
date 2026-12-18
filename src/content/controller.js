@@ -4,10 +4,19 @@ import { VideoSession } from './session.js';
 import { frameRole, requestFrameBounds } from './frames.js';
 import { visibleArea } from './measure.js';
 import { normalizeSettings } from '../shared/settings.js';
+import { currentOrigin, isSiteEnabled, setSiteEnabled } from '../shared/sites.js';
 
 /** Errors that describe a condition which may have changed since the attempt. */
 /** How long "the video is gone" is shown as "reconnecting" after a live player swap. */
 const RECONNECT_GRACE_MS = 60000;
+
+/** Retry cadence while the user wants the upscale but no usable video exists. */
+const RETRY_MS = 1500;
+/** Stop retrying a page that never gets a usable video (2 minutes). */
+const RETRY_BUDGET_MS = 120000;
+
+/** Fatal codes that a retry cannot fix: the source itself is unusable. */
+const UNFIXABLE = new Set(['cross-origin', 'drm', 'source-too-large']);
 
 const RETRYABLE = new Set([
   'no-video',
@@ -49,6 +58,15 @@ export class Controller {
     this.pendingEnable = false;
     /** Last moment a session was actually drawing, for the "reconnecting" state. */
     this.lastActiveAt = 0;
+    /** The user wants the upscale on this page, even if the video is gone now. */
+    this.desired = false;
+    /** A fatal error no retry can fix (DRM, cross-origin, huge source). */
+    this.blocked = false;
+    this.retryTimer = 0;
+    this.retryUntil = 0;
+    /** Remembered site preference, restored on load. */
+    this.origin = currentOrigin();
+    this.restoreSite();
   }
 
   /**
@@ -136,6 +154,10 @@ export class Controller {
     this.pendingEnable = false;
     if (enabled) {
       if (settings) this.settings = normalizeSettings(settings);
+      this.desired = true;
+      this.blocked = false;
+      this.retryUntil = performance.now() + RETRY_BUDGET_MS;
+      setSiteEnabled(this.origin, true);
       if (this.session) {
         if (settings) this.session.setSettings(this.settings);
         return this.status();
@@ -143,7 +165,9 @@ export class Controller {
       // In a sub-frame take the user's click into account: the closest video
       // to the popup's iframe is the one being watched.
       if (focus) await this.locateFrame();
-      return this.enableCurrent();
+      const status = this.enableCurrent();
+      this.scheduleRetry();
+      return status;
     }
     if (this.session) {
       this.session.dispose();
@@ -154,8 +178,60 @@ export class Controller {
     // a moment later while the popup still shows "off". A reload or an
     // explicit enable clears the block.
     this.autoSuppressed = true;
+    this.desired = false;
+    this.blocked = false;
+    this.stopRetry();
+    // Forgetting the site is what keeps it off on the next visit too.
+    setSiteEnabled(this.origin, false);
     this.lastError = null;
     return this.status();
+  }
+
+  /**
+   * Puts a remembered site back to work on load. The page may not have a video
+   * yet (SPA, lazy player), so this keeps retrying for a while.
+   */
+  async restoreSite() {
+    if (!this.origin) return;
+    const enabled = await isSiteEnabled(this.origin);
+    if (!enabled || this.disposed) return;
+    this.desired = true;
+    this.retryUntil = performance.now() + RETRY_BUDGET_MS;
+    this.enableCurrent();
+    this.scheduleRetry();
+  }
+
+  /**
+   * The user wants the upscale here but the video is gone (background tab, ad,
+   * player rebuild). Retry quietly until it is back, instead of staying off.
+   */
+  scheduleRetry() {
+    if (this.retryTimer || this.disposed) return;
+    this.retryTimer = setInterval(() => {
+      if (this.disposed || !this.desired || this.blocked) {
+        this.stopRetry();
+        return;
+      }
+      if (this.session) {
+        this.stopRetry();
+        return;
+      }
+      if (performance.now() > this.retryUntil) {
+        this.stopRetry();
+        return;
+      }
+      this.enableCurrent();
+    }, RETRY_MS);
+  }
+
+  stopRetry() {
+    clearInterval(this.retryTimer);
+    this.retryTimer = 0;
+  }
+
+  /** The tab became visible again: try at once, not on the next tick. */
+  onVisible() {
+    if (this.desired && !this.blocked && !this.session) this.enableCurrent();
   }
 
   /** Ask the enclosing page where this frame sits on screen (sub-frames only). */
@@ -231,6 +307,7 @@ export class Controller {
       return this.status();
     }
     this.session = session;
+    this.stopRetry();
     return this.status();
   }
 
@@ -311,6 +388,12 @@ export class Controller {
       code: error?.code ?? 'error',
       detail: error?.detail,
     };
+    // A player that throws its video away keeps the user's choice alive; only
+    // an unusable source is hopeless.
+    if (this.desired && UNFIXABLE.has(this.lastError.code)) {
+      this.blocked = true;
+      this.stopRetry();
+    }
   }
 
   priorityCandidate() {
@@ -370,6 +453,7 @@ export class Controller {
 
   status() {
     if (this.session?.active) this.lastActiveAt = performance.now();
+    if (this.desired && !this.session && !this.blocked) this.scheduleRetry();
     // A failed enable that only waited for the first frame: retry quietly.
     if (this.pendingEnable && !this.session && !this.disposed) {
       const candidate = this.pickCandidate();
@@ -456,7 +540,10 @@ export class Controller {
   inactiveStatus(preview, error, reason, extra = {}) {
     return {
       ok: true,
-      enabled: false,
+      // `enabled` is the user's wish for this page, not the current drawing
+      // state: a background tab that lost its video must not look "off".
+      enabled: this.desired,
+      wanted: this.desired,
       active: false,
       mode: null,
       preferredMode: this.settings.mode,
