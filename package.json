@@ -1,9 +1,9 @@
 {
   "name": "lite-upscale",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "private": true,
   "type": "module",
-  "description": "A tiny browser extension that upscales HTML5 video with FSR 1.0 and small neural upscalers, with an automatic mode.",
+  "description": "Browser extension that upscales HTML5 video locally with FSR 1.0 and micro-CNNs, saving 3-5x traffic.",
   "license": "MIT",
   "engines": {
     "node": ">=22"

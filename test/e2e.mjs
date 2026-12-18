@@ -806,7 +806,7 @@ function installMessageShim() {
   const current = window.chrome || {};
   current.runtime = {
     getManifest() {
-      return { version: '0.3.4' };
+      return { version: '0.3.5' };
     },
     getURL(path) {
       return `chrome-extension://lite-upscale/${path}`;

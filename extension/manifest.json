@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Lite Upscale",
-  "version": "0.3.4",
-  "description": "Лёгкий апскейл видео на WebGL2: авторежим, FSR 1.0 и микро-CNN (Anime4K/нейро), без сети.",
+  "version": "0.3.5",
+  "description": "Экономит трафик: локальный апскейл видео на WebGL2 (FSR 1.0 и микро-CNN) — смотрите 480p, получайте 1080p.",
   "minimum_chrome_version": "109",
   "permissions": [
     "activeTab",
