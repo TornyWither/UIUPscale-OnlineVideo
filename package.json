@@ -1,0 +1,35 @@
+{
+  "name": "lite-upscale",
+  "version": "0.3.4",
+  "private": true,
+  "type": "module",
+  "description": "A tiny browser extension that upscales HTML5 video with FSR 1.0 and small neural upscalers, with an automatic mode.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "icons": "python3 scripts/make-icons.py",
+    "test:unit": "node --test test/unit/*.test.mjs",
+    "test:e2e": "node scripts/build.mjs && node test/e2e.mjs",
+    "test:extension": "node scripts/build.mjs && node test/extension-e2e.mjs",
+    "test": "npm run test:unit && npm run test:e2e && npm run test:extension && npm run test:auto",
+    "package": "node scripts/build.mjs && node scripts/package.mjs",
+    "bench:quality": "node scripts/bench-quality.mjs",
+    "test:auto": "node scripts/build.mjs && node test/auto-e2e.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "pngjs": "^7.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TornyWither/UIUPscale-OnlineVideo.git"
+  },
+  "homepage": "https://github.com/TornyWither/UIUPscale-OnlineVideo#readme",
+  "bugs": {
+    "url": "https://github.com/TornyWither/UIUPscale-OnlineVideo/issues"
+  }
+}

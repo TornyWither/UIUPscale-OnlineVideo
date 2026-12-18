@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Lite Upscale</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <header class="header">
+      <img class="logo" src="icons/icon48.png" width="40" height="40" alt="">
+      <div>
+        <h1>Lite Upscale</h1>
+        <p class="tagline">Лёгкий апскейл · FSR 1.0 / нейро</p>
+      </div>
+    </header>
+
+    <main>
+      <button id="toggle" class="toggle" type="button" aria-pressed="false">
+        <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+        <span class="toggle-copy">
+          <span class="toggle-title" id="toggle-label">Включить апскейл</span>
+          <span class="toggle-sub">только выбранное видео</span>
+        </span>
+      </button>
+
+      <section id="status" class="status" data-tone="idle" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <div class="status-copy">
+          <strong id="status-title">Готово к работе</strong>
+          <span id="status-detail">Нажмите «Включить апскейл» — расширение обработает самое большое видео на странице.</span>
+        </div>
+      </section>
+
+      <section class="settings" aria-label="Настройки">
+        <label class="field">
+          <span class="label">Качество</span>
+          <select id="mode">
+            <option value="fsr">FSR 1.0 — максимум</option>
+            <option value="bicubic">Бикубик — экономнее</option>
+            <option value="anime">Anime4K — для аниме</option>
+            <option value="neural">Нейро — любое видео</option>
+            <option value="neural-plus">Нейро+ — сильнее и тяжелее</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="label-row">
+            <span class="label">Резкость</span>
+            <output id="sharpness-value" for="sharpness">85%</output>
+          </span>
+          <input id="sharpness" type="range" min="0" max="100" step="5" value="85">
+        </label>
+        <p id="settings-note" class="note">При нехватке GPU качество снижается автоматически.</p>
+        <label class="auto-row" for="auto">
+          <input id="auto" type="checkbox">
+          <span class="auto-copy">
+            <span class="auto-title">Использовать автоматически</span>
+            <span class="auto-sub">на всех сайтах с видео, без ручного включения</span>
+          </span>
+        </label>
+        <button id="disable-site" class="linklike" type="button" hidden>Отключить на этом сайте до конца сессии</button>
+      </section>
+    </main>
+
+    <footer class="footer">Всё локально · без сети · только по нажатию</footer>
+    <script src="popup.js" defer></script>
+  </body>
+</html>

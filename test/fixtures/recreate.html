@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="utf-8"><title>Player that recreates its video</title>
+  <style>body{margin:0;background:#111;color:#eee;font:14px system-ui} #wrap{width:1280px;height:720px;position:relative} video{display:block;width:1280px;height:720px;object-fit:contain;background:#000}</style></head>
+  <body>
+    <div id="wrap"></div>
+    <script>
+      // Streaming players (Twitch, Kick, WASD) throw the <video> away and create
+      // a new one when the quality or the ad slot changes. This fixture does the
+      // same twice, so the extension has to re-acquire the element.
+      const wrap = document.querySelector('#wrap');
+      let count = 0;
+      function make() {
+        const video = document.createElement('video');
+        video.id = 'video';
+        video.muted = true;
+        video.playsInline = true;
+        video.controls = false;
+        video.src = 'flower.mp4';
+        video.loop = true;
+        video.addEventListener('loadeddata', () => video.play().catch(() => {}));
+        wrap.replaceChildren(video);
+        window.__video = video;
+        count++;
+        if (count < 3) setTimeout(make, 2500);
+      }
+      make();
+      window.__recreations = () => count;
+    </script>
+  </body>
+</html>

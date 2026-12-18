@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lite Upscale test player</title>
+    <style>
+      html, body { margin: 0; min-height: 100%; }
+      body { background: #0b1020; color: #f1f5f9; font: 14px/1.4 system-ui, sans-serif; }
+      .page { padding: 28px 34px 40px; }
+      h1 { margin: 0 0 16px; font-size: 18px; font-weight: 650; }
+      .wrap { position: relative; background: #000; }
+      video { display: block; background: #000; }
+      .hint { color: #94a3b8; font-size: 12px; margin: 14px 0 0; }
+      .test-ui { margin-top: 12px; display: flex; gap: 8px; }
+      .test-ui button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; background: #172033; color: #e2e8f0; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <h1>Lite Upscale — test player</h1>
+      <div id="wrap" class="wrap">
+        <video id="video" muted playsinline preload="auto"></video>
+      </div>
+      <div id="test-ui" class="test-ui" hidden>
+        <button id="fs-video" type="button">Fullscreen video element</button>
+        <button id="fs-container" type="button">Fullscreen player container</button>
+      </div>
+      <p class="hint">Local fixture for the end-to-end tests.</p>
+    </div>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const video = document.querySelector('#video');
+      const wrap = document.querySelector('#wrap');
+      const width = q.get('w') || '1280';
+      const height = q.get('h') || '720';
+      video.src = q.get('src') || 'flower.mp4';
+      if (q.get('controls') !== '0') video.controls = true;
+      if (q.get('autoplay') === '1') video.autoplay = true;
+      if (q.get('muted') === '0') video.muted = false;
+      video.style.width = width + 'px';
+      video.style.height = height + 'px';
+      video.style.objectFit = q.get('fit') || 'contain';
+      video.style.objectPosition = q.get('pos') || '50% 50%';
+      wrap.style.width = width + 'px';
+      wrap.style.height = height + 'px';
+      if (q.get('testui') === '1') {
+        document.querySelector('#test-ui').hidden = false;
+        document.querySelector('#fs-video').addEventListener('click', () => video.requestFullscreen());
+        document.querySelector('#fs-container').addEventListener('click', () => wrap.requestFullscreen());
+      }
+      window.__video = video;
+    </script>
+  </body>
+</html>

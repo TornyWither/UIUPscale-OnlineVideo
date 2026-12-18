@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="utf-8"><title>Embedded player</title>
+  <style>body{margin:0;background:#000} video{display:block;width:1280px;height:720px;object-fit:contain}</style></head>
+  <body>
+    <video id="video" muted playsinline src="flower.mp4"></video>
+    <script>
+      // Load the bundle only where a runtime is available: in the real
+      // extension the frame is injected from outside, and in the message-shim
+      // tests the shim provides chrome.runtime.
+      const loaded = document.createElement('script');
+      loaded.src = '/dist/content.js';
+      loaded.addEventListener('load', () => window.__embedReady = true);
+      if (globalThis.chrome?.runtime?.onMessage) document.body.append(loaded);
+      window.__embedReady = !globalThis.chrome?.runtime?.onMessage;
+    </script>
+  </body>
+</html>

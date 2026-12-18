@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+  <head><meta charset="utf-8"><title>Player with an ad break</title>
+  <style>body{margin:0;background:#111} #wrap{width:1280px;height:720px;position:relative} video{display:block;width:1280px;height:720px;object-fit:contain;background:#000}</style></head>
+  <body>
+    <div id="wrap"></div>
+    <script>
+      // During an ad break streaming players remove the stream <video> for a
+      // moment and put it back afterwards. The extension must keep the session
+      // and return on its own.
+      const wrap = document.querySelector('#wrap');
+      function attach() {
+        const video = document.createElement('video');
+        video.muted = true;
+        video.loop = true;
+        video.src = 'flower.mp4';
+        video.addEventListener('loadeddata', () => video.play().catch(() => {}));
+        wrap.replaceChildren(video);
+        window.__video = video;
+        window.__attached = (window.__attached || 0) + 1;
+      }
+      attach();
+      setTimeout(() => wrap.replaceChildren(), 4000);   // ad starts: no video
+      setTimeout(attach, 6500);                          // ad ends
+    </script>
+  </body>
+</html>
